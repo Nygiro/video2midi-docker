@@ -1,0 +1,43 @@
+# docker-compose.yml
+version: '3.8'
+
+services:
+  video2midi:
+    # Construire l'image à partir d'un Dockerfile
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Nom de l'image (optionnel, pour la retrouver plus facilement)
+    image: video2midi-local
+    working_dir: /app/src/videos # <-- Ajouter cette ligne
+    # Commande à exécuter au démarrage
+    command: python /app/src/v2m.py /app/src/videos/video.mp4
+    # Variables d'environnement pour l'affichage graphique
+    environment:
+      # DISPLAY est utilisé par X11 pour savoir où afficher les fenêtres
+      - DISPLAY=${DISPLAY}
+      # XAUTHORITY est utilisé pour l'authentification X11 (souvent nécessaire)
+      - XAUTHORITY=/tmp/.Xauthority
+    # Volumes à monter
+    volumes:
+      # 1. Monter le code source du projet
+      - ./src:/app/src
+      # 2. Monter le socket X11 pour l'affichage graphique (Linux)
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # 3. Monter le fichier d'autorisation X11 (Linux)
+      - $HOME/.Xauthority:/tmp/.Xauthority:rw
+      # 4. Monter un dossier pour accéder aux vidéos et sauvegarder les résultats
+      #    (Vous pouvez adapter le chemin à gauche selon votre besoin)
+      # - ./videos:/videos
+    # Capabilities supplémentaires (parfois nécessaires pour l'accès à l'affichage)
+    # cap_add:
+    #   - SYS_ADMIN
+    #   - DAC_READ_SEARCH
+    # Mode réseau (peut être nécessaire pour certains cas)
+    # network_mode: "host"
+    # Permissions pour l'utilisateur (facilite l'accès aux volumes)
+    user: "${UID:-1000}:${GID:-1000}"
+    # Empêcher Docker de réattribuer les propriétés des volumes montés
+    # (utile pour éviter que vos fichiers locaux deviennent root:root)
+    # stdin_open: true
+    # tty: true
